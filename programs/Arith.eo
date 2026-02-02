@@ -1,0 +1,120 @@
+(include "../theories/Ints.eo")
+(include "../theories/Arith.eo")
+(include "../programs/Utils.eo")
+
+; define: $compare_geq
+; args:
+; - x Int: The first term to compare.
+; - y Int: The second term to compare.
+; return: true if x >= y.
+(define $compare_geq ((x Int) (y Int))
+  (eo::ite (eo::eq x y) true (eo::gt x y)))
+
+; define: $sgn
+; args:
+; - x Int: The term to inspect. Assumed to be an arithmetic value.
+; return: The sign of x: -1 if x < 0, 1 if x > 0, and 0 otherwise.
+(define $sgn ((x Int))
+  (eo::ite (eo::is_neg x) -1 (eo::ite (eo::is_neg (eo::neg x)) 1 0)))
+
+; define: $arith_mk_zero
+; return: the integer zero.
+(define $arith_mk_zero () 0)
+
+; define: $arith_eval_add
+; args:
+; - x Int: The first arithmetic term to add.
+; - y Int: The second arithmetic term to add.
+; return: The addition of x and y.
+(define $arith_eval_add ((x Int) (y Int))
+  (eo::add x y))
+
+; define: $arith_eval_sub
+; args:
+; - x Int: The first arithmetic term to subtract.
+; - y Int: The second arithmetic term to subtract.
+; return: The subtraction of x and y.
+(define $arith_eval_sub ((x Int) (y Int))
+  ($arith_eval_add x (eo::neg y)))
+
+; define: $arith_eval_mul
+; args:
+; - x Int: The first arithmetic term to multiply.
+; - y Int: The second arithmetic term to multiply.
+; return: The multiplication of x and y.
+(define $arith_eval_mul ((x Int) (y Int))
+  (eo::mul x y))
+
+; define: $arith_eval_qsub
+; args:
+; - x Int: The first arithmetic term to subtract.
+; - y Int: The second arithmetic term to subtract.
+; return: The subtraction of x and y.
+(define $arith_eval_qsub ((x Int) (y Int))
+  (eo::add x (eo::neg y))
+)
+
+; define: $arith_mk_binary_minus
+; args:
+; - x Int: the first term
+; - y Int: the second term
+; return: The subtraction of x and y.
+(define $arith_mk_binary_minus ((x Int) (y Int)) (- x y))
+
+; program: $arith_eval_int_log_2_rec
+; args:
+; - x  Int: The term to compute the log (base 2) of, assumed to be a positive numeral value.
+; return: The log base 2 of x.
+; note: Helper method for $arith_eval_int_log_2 below.
+(program $arith_eval_int_log_2_rec ((x Int))
+  :signature (Int) Int
+  (
+  (($arith_eval_int_log_2_rec 1) 0)
+  (($arith_eval_int_log_2_rec x) (eo::add 1 ($arith_eval_int_log_2_rec (eo::zdiv x 2))))
+  )
+)
+
+; define: $arith_eval_int_log_2
+; args:
+; - x Int: The term to compute the log (base 2) of.
+; return: >
+;   the log base 2 of x. If x is not strictly positive, we return 0.
+(define $arith_eval_int_log_2 ((x Int))
+  (eo::ite (eo::is_neg (eo::neg x)) ($arith_eval_int_log_2_rec x) 0))
+
+; program: $arith_eval_int_pow_2_rec
+; args:
+; - x  Int: The term to compute 2 to the power of, assumed to be a positive numeral value.
+; return: 2 to the power of x.
+; note: Helper method for $arith_eval_int_pow_2 below.
+(program $arith_eval_int_pow_2_rec ((x Int))
+  :signature (Int) Int
+  (
+  (($arith_eval_int_pow_2_rec 0) 1)
+  (($arith_eval_int_pow_2_rec x) (eo::mul 2 ($arith_eval_int_pow_2_rec (eo::add x -1))))
+  )
+)
+
+; define: $arith_eval_int_pow_2
+; args:
+; - x Int: The term to compute take as the exponent of two.
+; return: >
+;   two raised to the power of x. If x is not a numeral value, we return
+;   the term (int.pow2 x).
+(define $arith_eval_int_pow_2 ((x Int))
+  (eo::ite (eo::is_z x)
+    (eo::ite (eo::is_neg x) 0 ($arith_eval_int_pow_2_rec x))
+    (int.pow2 x)))
+
+; define: $arith_eval_is_pow_2
+; args:
+; - x Int: The term to compute whether it is a power of two.
+; return: >
+;   true iff x is a power of two. If x is not a numeral value, we return
+;   the term (int.ispow2 x).
+(define $arith_eval_int_is_pow_2 ((x Int))
+  (eo::ite (eo::is_z x)
+    (eo::ite (eo::is_neg x)
+      false
+      (eo::eq x ($arith_eval_int_pow_2 ($arith_eval_int_log_2 x))))
+    (int.ispow2 x)))

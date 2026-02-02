@@ -1,0 +1,525 @@
+(include "../theories/Builtin.eo")
+(include "../theories/Ints.eo")
+(include "../programs/Arith.eo")
+(include "../programs/Utils.eo")
+
+;;;;; ProofRule::ARITH_SUM_UB
+
+; program: $arith_rel_sum
+; args:
+; - r1: The first arithmetic relation.
+; - r2: The second arithmetic relation.
+; - a Int: The first term in the relation.
+; - b Int: The second term in the relation.
+; return: >
+;   The relation that is implied when applications of the relations r1 and
+;   r2 are added together for ProofRule::ARITH_SUM_UB and applied to a and b.
+(program $arith_rel_sum ((T Type) (U Type)
+  (a Int) (b Int))
+  :signature (T U Int Int) Bool
+  (
+    (($arith_rel_sum < < a b) (< a b))
+    (($arith_rel_sum < = a b) (< a b))
+    (($arith_rel_sum < <= a b) (< a b))
+    (($arith_rel_sum <= < a b) (< a b))
+    (($arith_rel_sum <= = a b) (<= a b))
+    (($arith_rel_sum <= <= a b) (<= a b))
+    (($arith_rel_sum = < a b) (< a b))
+    (($arith_rel_sum = = a b) (<= a b))
+    (($arith_rel_sum = <= a b) (<= a b))
+  )
+)
+
+; program: $mk_arith_sum_ub
+; args:
+; - F Bool: A conjunction of arithmetic relations.
+; - acc Bool: The current return value.
+; return: the arithmetic relation that is implied by adding each of the relations in F together.
+(program $mk_arith_sum_ub (
+  (r1 (-> Int Int Bool)) (a1 Int) (b1 Int) (tail Bool :list)
+  (r2 (-> Int Int Bool)) (a2 Int :list) (b2 Int :list)
+  (acc Bool))
+  :signature (Bool Bool) Bool
+  (
+    (($mk_arith_sum_ub true acc)                      acc)
+    (($mk_arith_sum_ub (and (r1 a1 b1) tail) (r2 a2 b2)) ($mk_arith_sum_ub tail ($arith_rel_sum r1 r2 (+ a1 a2) (+ b1 b2))))
+  )
+)
+
+; rule: arith_sum_ub
+; implements: ProofRule::ARITH_SUM_UB
+; premises:
+; - F Bool: A conjunction of arithmetic relations.
+; conclusion: >
+;   The arithmetic relation that is implied by adding each of the
+;   relations in F together.
+(declare-rule arith_sum_ub ((F Bool))
+  :premise-list F and
+  :conclusion ($mk_arith_sum_ub (eo::list_rev and F) (= 0 0))
+)
+
+;;;;; ProofRule::ARITH_MULT_POS
+
+; program: $mk_arith_mult_pos
+; args:
+; - m Int: An integer term to multiply by.
+; - F Bool: The arithmetic atom to multiply.
+; return: >
+;   the result of multiply the atom by m. This is used to compute the
+;   conclusion of the ProofRule::ARITH_MULT_POS rule.
+(program $mk_arith_mult_pos (
+  (r (-> Int Int Bool)) (a Int) (b Int) (m Int))
+  :signature (Int Bool) Bool
+  (
+    (($mk_arith_mult_pos m (r a b)) (r (* m a) (* m b)))
+  )
+)
+
+; rule: arith_mult_pos
+; implements: ProofRule::ARITH_MULT_POS
+; args:
+; - m Int: An integer term to multiply by.
+; - F Bool: The arithmetic atom to multiply.
+; conclusion: >
+;   An implication stating that if m is positive and F is true, then
+;   the result of multiply m by F also holds.
+(declare-rule arith_mult_pos ((m Int) (F Bool))
+  :args (m F)
+  :conclusion (=> (and (> m 0) F) ($mk_arith_mult_pos m F))
+)
+
+;;;;; ProofRule::ARITH_MULT_NEG
+
+; program: $arith_rel_inv
+; args:
+; - r: An arithmetic relation.
+; - a Int: The first term in the relation.
+; - b Int: The second term in the relation.
+; return: >
+;   The relation that is obtained by flipping its arguments, applied to a and b.
+;   This is used for determining the relation obtained when both sides are
+;   multiplied by a negative term.
+(program $arith_rel_inv ((T Type)
+  (a Int) (b Int))
+  :signature (T Int Int) Bool
+  (
+    (($arith_rel_inv = a b) (= a b))
+    (($arith_rel_inv < a b) (> a b))
+    (($arith_rel_inv <= a b) (>= a b))
+    (($arith_rel_inv > a b) (< a b))
+    (($arith_rel_inv >= a b) (<= a b))
+  )
+)
+
+; program: $mk_arith_mult_neg
+; args:
+; - m Int: An integer term to multiply by.
+; - F Bool: The arithmetic atom to multiply.
+; return: >
+;   the result of multiply the atom by m and invert its relation.
+;   This is used to compute the conclusion of the ProofRule::ARITH_MULT_NEG rule.
+(program $mk_arith_mult_neg (
+  (r (-> Int Int Bool)) (a Int) (b Int) (m Int))
+  :signature (Int Bool) Bool
+  (
+    (($mk_arith_mult_neg m (r a b)) ($arith_rel_inv r (* m a) (* m b)))
+  )
+)
+
+; rule: arith_mult_neg
+; implements: ProofRule::ARITH_MULT_NEG
+; args:
+; - m Int: An integer term to multiply by.
+; - F Bool: The arithmetic atom to multiply.
+; conclusion: >
+;   An implication stating that if m is negative and F is true, then
+;   the result of multiply m by F and inverting its relation also holds.
+(declare-rule arith_mult_neg ((m Int) (F Bool))
+  :args (m F)
+  :conclusion (=> (and (< m 0) F) ($mk_arith_mult_neg m F))
+)
+
+;;;;; ProofRule::ARITH_TRICHOTOMY
+
+; program: $arith_rel_trichotomy
+; args:
+; - r1: The first arithmetic relation.
+; - r2: The second arithmetic relation.
+; - a Int: The first term in the relation.
+; - b Int: The second term in the relation.
+; return: >
+;   The relation that, along with r1 and r2, forms a trichotomy over
+;   arithmetic values, applied to a and b.
+(program $arith_rel_trichotomy ((T Type) (U Type)
+  (a Int) (b Int))
+  :signature (T U Int Int) Bool
+  (
+    (($arith_rel_trichotomy = < a b) (> a b))
+    (($arith_rel_trichotomy = > a b) (< a b))
+    (($arith_rel_trichotomy > = a b) (< a b))
+    (($arith_rel_trichotomy < = a b) (> a b))
+    (($arith_rel_trichotomy > < a b) (= a b))
+    (($arith_rel_trichotomy < > a b) (= a b))
+  )
+)
+
+; program: $arith_rel_neg
+; args:
+; - r: The arithmetic relation.
+; - a Int: The first term in the relation.
+; - b Int: The second term in the relation.
+; return: >
+;   The relation corresponding to the negation of r, applied to a and b.
+(program $arith_rel_neg ((T Type)
+  (a Int) (b Int))
+  :signature (T Int Int) Bool
+  (
+    (($arith_rel_neg < a b) (>= a b))
+    (($arith_rel_neg <= a b) (> a b))
+    (($arith_rel_neg > a b) (<= a b))
+    (($arith_rel_neg >= a b) (< a b))
+  )
+)
+
+; program: $arith_normalize_lit
+; args:
+; - F Bool: An arithmetic literal, possibly negated or doubly negated.
+; return: a literal equivalent to F that eliminates its negations, if any.
+(program $arith_normalize_lit (
+  (r (-> Int Int Bool)) (a Int) (b Int))
+  :signature (Bool) Bool
+  (
+    (($arith_normalize_lit (not (not (r a b)))) (r a b))
+    (($arith_normalize_lit (not (r a b)))       ($arith_rel_neg r a b))
+    (($arith_normalize_lit (r a b))             (r a b))
+  )
+)
+
+; program: $mk_arith_trichotomy
+; premises:
+; - F1: The first arithmetic atom, which is an application of a binary arithmetic relation.
+; - F2: The first arithmetic atom, which is an application of a binary arithmetic relation over the same terms as F1.
+; return: The relation that along with F1 and F2 forms a trichotomy.
+(program $mk_arith_trichotomy
+  ((r1 (-> Int Int Bool)) (r2 (-> Int Int Bool)) (a Int) (b Int))
+  :signature (Bool Bool) Bool
+  (
+    (($mk_arith_trichotomy (r1 a b) (r2 a b)) ($arith_rel_trichotomy r1 r2 a b))
+  )
+)
+
+; rule: arith_trichotomy
+; implements: ProofRule::ARITH_TRICHOTOMY
+; premises:
+; - F1: The first arithmetic atom, which is an application of a (possibly negated) binary arithmetic relation.
+; - F2: The first arithmetic atom, which is an application of a (possibly negated) binary arithmetic relation over the same terms as F1.
+; conclusion: >
+;   A third relation over the same terms that along with F1 and F2
+;   forms a trichotomy.
+(declare-rule arith_trichotomy ((F1 Bool) (F2 Bool))
+  :premises (F1 F2)
+  :conclusion ($mk_arith_trichotomy ($arith_normalize_lit (not F1)) ($arith_normalize_lit (not F2)))
+)
+
+;;;;; ProofRule::INT_TIGHT_UB
+
+; program: $greatest_int_lt
+; args:
+; - c Int: An integer value.
+; return: the greatest integer less than c.
+(program $greatest_int_lt ((c Int))
+  :signature (Int) Int
+  (
+    (($greatest_int_lt c) (eo::add -1 c))
+  )
+)
+
+; rule: int_tight_ub
+; implements: ProofRule::INT_TIGHT_UB
+; premises:
+; - r: The relation we are considering.
+; conclusion: The result of tightening the upper bound.
+(declare-rule int_tight_ub ((s Int) (t Int))
+  :premises ((< s t))
+  :conclusion (<= s ($greatest_int_lt t))
+)
+
+;;;;; ProofRule::INT_TIGHT_LB
+
+; program: $least_int_gt
+; args:
+; - c Int: An integer value.
+; return: the least integer greater than c.
+(program $least_int_gt ((c Int))
+  :signature (Int) Int
+  (
+    (($least_int_gt c) (eo::add 1 c))
+  )
+)
+
+; rule: int_tight_lb
+; implements: ProofRule::INT_TIGHT_LB
+; premises:
+; - r: The relation we are considering.
+; conclusion: The result of tightening the lower bound.
+(declare-rule int_tight_lb ((s Int) (t Int))
+  :premises ((> s t))
+  :conclusion (>= s ($least_int_gt t))
+)
+
+;;;;; ProofRule::ARITH_MULT_TANGENT
+
+; rule: arith_mult_tangent
+; implements: ProofRule::ARITH_MULT_TANGENT
+; args:
+; - x Int: The first arithmetic term.
+; - y Int: The second arithmetic term.
+; - a Int: The point of x we are considering.
+; - b Int: The point of y we are considering.
+; - s Bool: Which direction the tangent plane is for, where true is >=, false is <=.
+; conclusion: The tangent plane lemma at (a,b) for (x,y).
+; (declare-rule arith_mult_tangent ((x Int) (y Int) (a Int) (b Int) (s Bool))
+;   :args (x y a b s)
+;   :conclusion (eo::define ((tp (- (+ (* b x) (* a y)) (* a b))))
+;               (eo::define ((r1 (eo::ite s >= <=)))
+;               (eo::define ((r2 (eo::ite s <= >=)))
+;                 (= (r1 (* x y) tp)
+;                    (or
+;                      (and (<= x a) (r2 y b))
+;                      (and (>= x a) (r1 y b))))))))
+
+;;;;; ProofRule::ARITH_MULT_SIGN
+
+; program: $strip_even_exponent
+; args:
+; - t Int: The variable to strip.
+; - m Int: The monomial to process.
+; return: >
+;   The result of stripping even exponent of t from the beginning of m.
+(program $strip_even_exponent (
+  (t Int) (m Int :list))
+  :signature (Int Int) Int
+  (
+  (($strip_even_exponent t (* t t m)) ($strip_even_exponent t m))
+  (($strip_even_exponent t m)         m)
+  )
+)
+
+; program: $mk_arith_mult_sign_sgn
+; args:
+; - sgn Bool: Whether the current portion of the monomial we have processed is entailed to be positive (resp. negative).
+; - F Bool: A conjunction of the remaining premises we have left to process.
+; - m Int: The monomial we are considering.
+; return: >
+;   Whether the monomial we have processed is entailed to be positive (resp. negative).
+; (program $mk_arith_mult_sign_sgn (
+;   (F Bool :list) (l Bool) (sgn Bool)
+;   (t Int) (z Int) (m Int :list))
+;   :signature (Bool Bool Int) Bool
+;   (
+;   (($mk_arith_mult_sign_sgn sgn (and (not (= t 0)) F) (* t t m))
+;       ($mk_arith_mult_sign_sgn sgn F ($strip_even_exponent t m)))
+;   (($mk_arith_mult_sign_sgn sgn (and (> t 0) F) (* t m))
+;         ($mk_arith_mult_sign_sgn sgn F ($strip_even_exponent t m)))
+;   (($mk_arith_mult_sign_sgn sgn (and (< t 0) F) (* t m))
+;         ($mk_arith_mult_sign_sgn (eo::not sgn) F ($strip_even_exponent t m)))
+;   ; base case
+;   (($mk_arith_mult_sign_sgn sgn true 1)   sgn)
+;   ; handles the singleton antecedant case
+;   (($mk_arith_mult_sign_sgn sgn l m)      ($mk_arith_mult_sign_sgn sgn (and l) m))
+;   )
+; )
+
+; rule: arith_mult_sign
+; implements: ProofRule::ARITH_MULT_SIGN
+; args:
+; - F Bool: A conjunction of arithmetic relations.
+; - m Int: A monomial.
+; conclusion: >
+;   F implies the arithmetic relation over m that is implied by reasoning about
+;   the sign of the variables in m.
+; (declare-rule arith_mult_sign ((F Bool) (m Int))
+;   :args (F m)
+;   :conclusion (=> F
+;                 (eo::define ((r (eo::ite ($mk_arith_mult_sign_sgn true F m) > <)))
+;                   (r m 0)))
+; )
+
+
+;;;;; ProofRule::ARITH_MULT_ABS_COMPARISON
+
+; program: $mk_arith_mult_abs_comparison_rec
+; args:
+; - F Bool: A conjunction of the remaining premises we have left to process.
+; - C Bool: The current conclusion we have built so far.
+; return: >
+;   The literal proven by arith_mult_abs_comparison given C and the remaining
+;   premises F.
+; note: This program is a helper for $mk_arith_mult_abs_comparison.
+(program $mk_arith_mult_abs_comparison_rec
+  ((a Int) (b Int) (r (-> Int Int Bool)) (t Int) (u Int)
+   (z Int) (B Bool :list))
+  :signature (Bool Bool) Bool
+  (
+    (($mk_arith_mult_abs_comparison_rec (and (r (abs t) (abs u)) B) (r a b))
+      ($mk_arith_mult_abs_comparison_rec B
+        (r (eo::list_concat * a (* t)) (eo::list_concat * b (* u)))))
+    (($mk_arith_mult_abs_comparison_rec (and (and (= (abs t) (abs u))
+                                                  (not (= t z))) B) (> a b))
+      (eo::requires (eo::to_z z) 0
+        ($mk_arith_mult_abs_comparison_rec B
+          (> (eo::list_concat * a (* t)) (eo::list_concat * b (* u))))))
+    (($mk_arith_mult_abs_comparison_rec true (r a b))  (r (abs a) (abs b)))
+  )
+)
+
+; program: $mk_arith_mult_abs_comparison
+; args:
+; - F Bool: A conjunction of the remaining premises.
+; return: >
+;   The literal proven by arith_mult_abs_comparison given premises F.
+(program $mk_arith_mult_abs_comparison
+  ((t Int) (u Int) (B Bool :list))
+  :signature (Bool) Bool
+  (
+    (($mk_arith_mult_abs_comparison (and (> (abs t) (abs u)) B))
+      ($mk_arith_mult_abs_comparison_rec B (> (* t) (* u))))
+    (($mk_arith_mult_abs_comparison (and (= (abs t) (abs u)) B))
+      ($mk_arith_mult_abs_comparison_rec B (= (* t) (* u))))
+  )
+)
+
+; rule: arith_mult_abs_comparison
+; implements: ProofRule::ARITH_MULT_ABS_COMPARISON
+; premises:
+; - F Bool: A conjunction of arithmetic relations involving absolute value.
+; conclusion: >
+;   The arithmetic relation that is implied by combining the relations in F.
+(declare-rule arith_mult_abs_comparison ((F Bool))
+  :premise-list F and
+  :conclusion ($mk_arith_mult_abs_comparison F)
+)
+
+;;;;; ProofRule::ARITH_REDUCTION
+
+; define: $arith_int_div_total_reduction
+; args:
+; - u Int: The first argument to div_total.
+; - v Int: The second argument to div_total.
+; return: the reduction predicate for (div_total u v).
+; note: >
+;   We use an optimized form of the lemma when v is a non-zero constant.
+;   This method does not evaluate if v is the constant zero.
+(define $arith_int_div_total_reduction ((u Int) (v Int))
+  (eo::define ((k (@purify (div_total u v))))
+  (eo::define ((lb (<= (* v k) u)))
+  (eo::ite (eo::is_z v)
+    (eo::requires (eo::eq v 0) false
+      (and lb (< u (* v (+ k (eo::ite (eo::is_neg v) -1 1))))))
+    (and
+      (=> (> v 0) (and lb (< u (* v (+ k 1)))))
+      (=> (< v 0) (and lb (< u (* v (+ k -1))))))))))
+
+
+; define: $arith_int_log2_reduction
+; args:
+; - u Int: The argument to log2.
+; return: the reduction predicate for (log2 u).
+(define $arith_int_log2_reduction ((u Int))
+  (eo::define ((k (@purify (int.log2 u))))
+  (eo::define ((i (< 0 u)))
+  (and (=> i (and (<= (int.pow2 k) u)  (< u (int.pow2 (+ k 1))))) (=> (not i) (= k 0))))))
+
+
+; program: $arith_reduction_pred
+; args:
+; - t T: The term we are considering, which is expected to be an application of an extended arithmetic operator.
+; return: the reduction predicate for term t.
+(program $arith_reduction_pred ((T Type) (a Int) (b Int))
+  :signature (T) Bool
+  (
+  (($arith_reduction_pred (div a b))        (= (div a b) (ite (= b 0) (@int_div_by_zero a) (div_total a b))))
+  (($arith_reduction_pred (mod a b))        (= (mod a b) (ite (= b 0) (@mod_by_zero a) (mod_total a b))))
+  (($arith_reduction_pred (div_total a b))  (eo::define ((k (@purify (div_total a b))))
+                                              (and (= (div_total a b) k) ($arith_int_div_total_reduction a b))))
+  (($arith_reduction_pred (mod_total a b))  (eo::define ((k (@purify (div_total a b))))
+                                              (and (= (mod_total a b) (- a (* b k))) ($arith_int_div_total_reduction a b))))
+  (($arith_reduction_pred (abs a))          (= (abs a) (ite (< a 0) (- a) a)))
+  (($arith_reduction_pred (int.log2 a))     (eo::define ((k (@purify (int.log2 a))))
+                                              (and (= (int.log2 a) k) ($arith_int_log2_reduction a))))
+  )
+)
+
+; rule: arith_reduction
+; implements: ProofRule::ARITH_REDUCTION
+; args:
+; - t T: The term we are considering, which is expected to be an application of an extended arithmetic operator.
+; conclusion: The reduction predicate for t.
+(declare-rule arith_reduction ((T Type) (t T))
+  :args (t)
+  :conclusion ($arith_reduction_pred t)
+)
+
+;;;;; ProofRule::ARITH_POLY_NORM
+
+; rule: arith_poly_norm
+; implements: ProofRule::ARITH_POLY_NORM
+; args:
+; - a U: The left-hand side of the equality.
+; - b U: The right-hand side of the equality.
+; requires: >
+;   That the arithmetic terms a and b are equal up polynomial normalization.
+; conclusion: The given equality.
+; (declare-rule arith_poly_norm ((U Type) (a U) (b U))
+;   :args ((= a b))
+;   :requires ((($get_arith_poly_norm a) ($get_arith_poly_norm b)))
+;   :conclusion (= a b)
+; )
+
+;;;;; ProofRule::ARITH_POLY_NORM_REL
+
+; program: $is_poly_norm_rel_consts
+; args:
+; - b Bool: >
+;   a formula of the form (r cx cy) where r is a binary relation and cx and
+;   cy are scaling factors.
+; return: >
+;   The result of checking if r is a polynomial normalization relation for a
+;   formula of the form (= (r x1 x2) (r y1 y2)), where it is already known that
+;   (= (* cx (- x1 x2)) (* cy (- y1 y2))). If r is any of <, <=, >=, or >, the
+;   scaling factors must have the same sign. Returns false for any other relation.
+; (program $is_poly_norm_rel_consts ((cx Int) (cy Int) (b Bool))
+;   :signature (Bool) Bool
+;   (
+;     (($is_poly_norm_rel_consts (< cx cy))  (eo::eq ($sgn cx) ($sgn cy)))
+;     (($is_poly_norm_rel_consts (<= cx cy)) (eo::eq ($sgn cx) ($sgn cy)))
+;     (($is_poly_norm_rel_consts (= cx cy))  true)
+;     (($is_poly_norm_rel_consts (>= cx cy)) (eo::eq ($sgn cx) ($sgn cy)))
+;     (($is_poly_norm_rel_consts (> cx cy))  (eo::eq ($sgn cx) ($sgn cy)))
+;     (($is_poly_norm_rel_consts b)          false)
+;   )
+; )
+
+; rule: arith_poly_norm_rel
+; implements: ProofRule::ARITH_POLY_NORM_REL
+; premises:
+; - eq Bool: >
+;   An equality stating that terms t and s of the form (- x1 x2) and (- y1 y2)
+;   are equal modulo polynomial normalization and some scaling factors.
+; args:
+; - eqr Bool: The equivalence between relations, proven by this rule.
+; requires: >
+;  The constants for this rule are legal, x is equivalent to x1-x2, and y is
+;  equivalent to y1-y2.
+; conclusion: >
+;   An equivalence between relations specified by eqr and justified by eq.
+; (declare-rule arith_poly_norm_rel
+;   ((R1 Type) (R2 Type) (R3 Type) (r (-> R1 R2 R3))
+;    (x Int) (y Int) (cx Int) (cy Int) (x1 Int) (x2 Int) (y1 Int) (y2 Int))
+;   :premises ((= (* cx x) (* cy y)))
+;   :args ((= (r x1 x2) (r y1 y2)))
+;   :requires ((($is_poly_norm_rel_consts (r cx cy)) true)
+;              (($is_eq_maybe_to_real x (- x1 x2)) true)
+;              (($is_eq_maybe_to_real y (- y1 y2)) true))
+;   :conclusion (= (r x1 x2) (r y1 y2))
+; )

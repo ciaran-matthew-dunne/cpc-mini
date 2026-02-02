@@ -1,0 +1,22 @@
+(include "../theories/Builtin.eo")
+
+(declare-const Int Type)
+(declare-consts <numeral> Int)
+
+; Unary negation — declared before binary subtraction so that (- x) resolves
+; to negation rather than partial application of subtraction.
+(declare-const - (-> Int Int))
+
+; Core operators of arithmetic.
+(declare-const + (-> Int Int Int) :right-assoc-nil 0)
+(declare-const - (-> Int Int Int) :left-assoc)
+(declare-const * (-> Int Int Int) :right-assoc-nil 1)
+
+; Core arithmetic predicates
+(declare-const < (-> Int Int Bool) :chainable and)
+(declare-const <= (-> Int Int Bool) :chainable and)
+(declare-const > (-> Int Int Bool) :chainable and)
+(declare-const >= (-> Int Int Bool) :chainable and)
+
+; Absolute value
+(declare-const abs (-> Int Int))
