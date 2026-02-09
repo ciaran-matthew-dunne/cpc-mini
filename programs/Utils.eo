@@ -33,9 +33,11 @@
 (define @list.nil () eo::List::nil)
 (define @list () eo::List::cons)
 (define @list.concat () eo::List::concat)
-(define @list.find () eo::List::find)
-(define @list.nth () eo::List::nth)
-(define @list.nth_type () eo::List::nth_type)
+(define @list.meq () eo::List::meq)
+(define @list.setof () eo::List::setof)
+(define @list.minclude () eo::List::minclude)
+(define @var () eo::var)
+
 ; note: This is a forward declaration of $evaluate_list defined in Cpc.eo.
 (program $evaluate_list () :signature (@List) @List)
 

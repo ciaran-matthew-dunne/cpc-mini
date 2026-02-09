@@ -106,3 +106,13 @@
     (eo::define ((k (ite b t1 t2))) (ite b (= k t1) (= k t2)))
 )
 
+; Proof combinators for encoding :premise-list.
+; These let us build a proof of (and F1 (and F2 ... true)) from
+; individual proofs of F1, F2, etc.
+(declare-rule proof_nil ()
+  :conclusion true
+)
+(declare-rule proof_cons ((F Bool) (G Bool :list))
+  :premises (F G)
+  :conclusion (and F G)
+)

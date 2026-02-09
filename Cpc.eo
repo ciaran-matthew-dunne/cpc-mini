@@ -135,7 +135,8 @@
       (($run_evaluate (=> b b2))           (eo::or (eo::not ($run_evaluate b)) ($run_evaluate b2)))
       (($run_evaluate (and b bs))          (eo::and ($run_evaluate b) ($run_evaluate bs)))
       (($run_evaluate (xor b b2))          (eo::xor ($run_evaluate b) ($run_evaluate b2)))
-
+      (($run_evaluate true)                true)
+      (($run_evaluate false)                false)
       ; arithmetic
       (($run_evaluate (< x z))             (eo::is_neg ($arith_eval_qsub ($run_evaluate x) ($run_evaluate z))))
       ; use integer 0 instead of rational 0/1 (Reals out of scope)
@@ -159,8 +160,8 @@
       (($run_evaluate (int.log2 i1))       ($arith_eval_int_log_2 ($run_evaluate i1)))
       (($run_evaluate (int.pow2 i1))       ($arith_eval_int_pow_2 ($run_evaluate i1)))
       (($run_evaluate (int.ispow2 i1))     ($arith_eval_int_is_pow_2 ($run_evaluate i1)))
-
-      (($run_evaluate z)                   z)
+      ; identity: atomic values (e.g. integer literals) evaluate to themselves
+      (($run_evaluate n)                    n)
     )
 )
 
@@ -335,8 +336,8 @@
 (declare-rule distinct-card-conflict ((T Type) (U Type) (xs @List :list))
   :args ((= (distinct xs) false))
   :requires (((eo::gt
-                (eo::list_len @list xs)
-                ($compute_card ($assoc_nil_nth_type @list xs 0))) true))
+                (@list.len xs)
+                ($compute_card (@list.nth_type xs 0))) true))
   :conclusion (= (distinct xs) false)
 )
 

@@ -54,7 +54,7 @@
   :signature (@List @List) @List
   (
     (($eval_sets_inter (@list a as) bs)  (eo::define ((r ($eval_sets_inter as bs)))
-                                         (eo::ite (eo::is_neg (eo::list_find @list bs a))
+                                         (eo::ite (eo::is_neg (@list.find bs a))
                                            (eo::requires ($are_distinct_terms_list_rec a bs (eo::typeof a)) true r)
                                            (eo::cons @list a r))))
     (($eval_sets_inter @list.nil bs)     @list.nil)
@@ -71,7 +71,7 @@
   :signature (@List @List) @List
   (
     (($eval_sets_minus (@list a as) bs)  (eo::define ((r ($eval_sets_minus as bs)))
-                                         (eo::ite (eo::is_neg (eo::list_find @list bs a))
+                                         (eo::ite (eo::is_neg (@list.find bs a))
                                            (eo::requires ($are_distinct_terms_list_rec a bs (eo::typeof a)) true
                                              (eo::cons @list a r))
                                             r)))
@@ -102,8 +102,8 @@
 ; conclusion: The given equality.
 (declare-rule sets-eval-op ((T Type) (a (Set T)) (b (Set T)))
   :args ((= a b))
-  :requires (((eo::list_meq @list
-              (eo::list_setof @list ($eval_sets_op a))
+  :requires (((@list.meq
+              (@list.setof ($eval_sets_op a))
               ($set_union_to_list b)) true))    ; b is already assumed to have no duplicates
   :conclusion (= a b)
 )

@@ -79,7 +79,7 @@
 ; - E Bool: A conjunction of the remaining equalities we have left to process, in reverse order.
 ; return: >
 ;   The right hand side of the equality.
-(program $mk_cong_rhs ((T Type) (U Type) (f (-> T U)) (t1 U) (t2 U) (t3 U) (tail Bool :list))
+(program $mk_cong_rhs ((T Type) (U Type) (f (-> T U)) (t1 T) (t2 T) (t3 U) (tail Bool :list))
     :signature (U Bool) U
     (
         (($mk_cong_rhs (f t1) (and (= t1 t2) tail))  (_ ($mk_cong_rhs f tail) t2))
@@ -144,6 +144,21 @@
 
 ;;;;; ProofRule::PAIRWISE_CONG
 
+; program: $mk_pairwise_cong_rhs
+; args:
+; - t U: The term (left hand side of the equality) we are applying congruence over.
+; - E Bool: A conjunction of the remaining equalities we have left to process.
+; return: >
+;   The right hand side of the equality proven by nary_cong for f and
+;   the given premises E.
+(program $mk_pairwise_cong_rhs ((U Type) (x U) (y U) (xs @List :list) (tail Bool :list))
+    :signature (@List Bool) @List
+    (
+        (($mk_pairwise_cong_rhs (@list x xs) (and (= x y) tail))  (@list y ($mk_pairwise_cong_rhs xs tail)))
+        (($mk_pairwise_cong_rhs @list.nil true)                    @list.nil)
+    )
+)
+
 ; rule: arg_list_cong
 ; implements: ProofRule::PAIRWISE_CONG
 ; premises:
@@ -156,10 +171,10 @@
 ; conclusion: >
 ;   An equality between applications of f whose argument lists are given
 ;   by the equalities in E.
-(declare-rule pairwise_cong ((E Bool) (T Type) (U Type) (xs U) (f (-> U T)))
+(declare-rule pairwise_cong ((E Bool) (T Type) (xs @List) (f (-> @List T)))
     :premise-list E and
     :args ((f xs))
-    :conclusion (= (f xs) (f ($mk_nary_cong_rhs xs E)))
+    :conclusion (= (f xs) (f ($mk_pairwise_cong_rhs xs E)))
 )
 
 ;;;;; ProofRule::TRUE_INTRO
@@ -297,7 +312,7 @@
 ; conclusion: The given equality.
 (declare-rule distinct-true ((xs @List :list))
   :args ((= (distinct xs) true))
-  :requires ((($are_distinct_terms_list xs ($assoc_nil_nth_type @list xs 0)) true))
+  :requires ((($are_distinct_terms_list xs (@list.nth_type xs 0)) true))
   :conclusion (= (distinct xs) true)
 )
 
@@ -309,7 +324,7 @@
 ; conclusion: The given equality.
 (declare-rule distinct-false ((xs @List :list))
   :args ((= (distinct xs) false))
-  :requires (((eo::eq (eo::list_setof @list xs) xs) false))
+  :requires (((eo::eq (@list.setof xs) xs) false))
   :conclusion (= (distinct xs) false)
 )
 

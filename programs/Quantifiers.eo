@@ -24,7 +24,7 @@
   :signature (T @List) Bool
   (
     (($contains_atomic_term_list (f a) xs)  (eo::ite ($contains_atomic_term_list f xs) true ($contains_atomic_term_list a xs)))
-    (($contains_atomic_term_list x xs)      (eo::not (eo::is_neg (eo::list_find @list xs x))))
+    (($contains_atomic_term_list x xs)      (eo::not (eo::is_neg (@list.find xs x))))
   )
 )
 
@@ -49,9 +49,9 @@
     (($contains_atomic_term_list_free_rec (f a) xs bvs)
       (eo::ite ($contains_atomic_term_list_free_rec f xs bvs) true ($contains_atomic_term_list_free_rec a xs bvs)))
     (($contains_atomic_term_list_free_rec x xs bvs)
-      (eo::ite (eo::is_neg (eo::list_find @list xs x))
+      (eo::ite (eo::is_neg (@list.find xs x))
         false
-        (eo::is_neg (eo::list_find @list bvs x))))
+        (eo::is_neg (@list.find bvs x))))
   )
 )
 
@@ -86,6 +86,7 @@
     (eo::requires ($contains_atomic_term_list_free y (@list v vs)) false
       (q ($substitute x y (@list v vs)) ($substitute x y a))))
   (($substitute x y (f a))              (_ ($substitute x y f) ($substitute x y a)))
+  (($substitute x y (@list v vs))       (@list ($substitute x y v) ($substitute x y vs)))
   (($substitute x y x)                  y)
   (($substitute x y z)                  z)
   )
@@ -110,6 +111,7 @@
     (eo::requires ($contains_atomic_term_list_free ss (@list v vs)) false
       (q ($substitute_simul (@list v vs) xs ss) ($substitute_simul a xs ss))))
   (($substitute_simul (f a) xs ss)                  (_ ($substitute_simul f xs ss) ($substitute_simul a xs ss)))
+  (($substitute_simul (@list v vs) xs ss)           (@list ($substitute_simul v xs ss) ($substitute_simul vs xs ss)))
   (($substitute_simul x xs ss)                      (eo::define ((i (@list.find xs x)))
                                                       (eo::ite (eo::is_neg i) x (@list.nth S ss i))))
   )

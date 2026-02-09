@@ -23,43 +23,43 @@
 
 ; define: $arith_eval_add
 ; args:
-; - x Int: The first arithmetic term to add.
-; - y Int: The second arithmetic term to add.
+; - x T: The first arithmetic term to add.
+; - y T: The second arithmetic term to add.
 ; return: The addition of x and y.
-(define $arith_eval_add ((x Int) (y Int))
+(define $arith_eval_add ((T Type :implicit) (x T) (y T))
   (eo::add x y))
 
 ; define: $arith_eval_sub
 ; args:
-; - x Int: The first arithmetic term to subtract.
-; - y Int: The second arithmetic term to subtract.
+; - x T: The first arithmetic term to subtract.
+; - y T: The second arithmetic term to subtract.
 ; return: The subtraction of x and y.
-(define $arith_eval_sub ((x Int) (y Int))
+(define $arith_eval_sub ((T Type :implicit) (x T) (y T))
   ($arith_eval_add x (eo::neg y)))
 
 ; define: $arith_eval_mul
 ; args:
-; - x Int: The first arithmetic term to multiply.
-; - y Int: The second arithmetic term to multiply.
+; - x T: The first arithmetic term to multiply.
+; - y T: The second arithmetic term to multiply.
 ; return: The multiplication of x and y.
-(define $arith_eval_mul ((x Int) (y Int))
+(define $arith_eval_mul ((T Type :implicit) (x T) (y T))
   (eo::mul x y))
 
 ; define: $arith_eval_qsub
 ; args:
-; - x Int: The first arithmetic term to subtract.
-; - y Int: The second arithmetic term to subtract.
+; - x T: The first arithmetic term to subtract.
+; - y T: The second arithmetic term to subtract.
 ; return: The subtraction of x and y.
-(define $arith_eval_qsub ((x Int) (y Int))
+(define $arith_eval_qsub ((T Type :implicit) (x T) (y T))
   (eo::add x (eo::neg y))
 )
 
 ; define: $arith_mk_binary_minus
 ; args:
-; - x Int: the first term
-; - y Int: the second term
+; - x T: the first term
+; - y T: the second term
 ; return: The subtraction of x and y.
-(define $arith_mk_binary_minus ((x Int) (y Int)) (- x y))
+(define $arith_mk_binary_minus ((T Type :implicit) (x T) (y T)) (- x y))
 
 ; program: $arith_eval_int_log_2_rec
 ; args:

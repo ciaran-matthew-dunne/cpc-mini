@@ -2,6 +2,7 @@
 (include "../theories/Ints.eo")
 (include "../programs/Arith.eo")
 (include "../programs/Utils.eo")
+(include "../programs/PolyNorm.eo")
 
 ;;;;; ProofRule::ARITH_SUM_UB
 
@@ -470,56 +471,55 @@
 ; requires: >
 ;   That the arithmetic terms a and b are equal up polynomial normalization.
 ; conclusion: The given equality.
-; (declare-rule arith_poly_norm ((U Type) (a U) (b U))
-;   :args ((= a b))
-;   :requires ((($get_arith_poly_norm a) ($get_arith_poly_norm b)))
-;   :conclusion (= a b)
-; )
+(declare-rule arith_poly_norm ((U Type) (a U) (b U))
+  :args ((= a b))
+  :requires ((($get_arith_poly_norm a) ($get_arith_poly_norm b)))
+  :conclusion (= a b)
+)
 
 ;;;;; ProofRule::ARITH_POLY_NORM_REL
 
 ; program: $is_poly_norm_rel_consts
 ; args:
-; - b Bool: >
-;   a formula of the form (r cx cy) where r is a binary relation and cx and
-;   cy are scaling factors.
-; return: >
-;   The result of checking if r is a polynomial normalization relation for a
-;   formula of the form (= (r x1 x2) (r y1 y2)), where it is already known that
-;   (= (* cx (- x1 x2)) (* cy (- y1 y2))). If r is any of <, <=, >=, or >, the
-;   scaling factors must have the same sign. Returns false for any other relation.
-; (program $is_poly_norm_rel_consts ((cx Int) (cy Int) (b Bool))
-;   :signature (Bool) Bool
-;   (
-;     (($is_poly_norm_rel_consts (< cx cy))  (eo::eq ($sgn cx) ($sgn cy)))
-;     (($is_poly_norm_rel_consts (<= cx cy)) (eo::eq ($sgn cx) ($sgn cy)))
-;     (($is_poly_norm_rel_consts (= cx cy))  true)
-;     (($is_poly_norm_rel_consts (>= cx cy)) (eo::eq ($sgn cx) ($sgn cy)))
-;     (($is_poly_norm_rel_consts (> cx cy))  (eo::eq ($sgn cx) ($sgn cy)))
-;     (($is_poly_norm_rel_consts b)          false)
-;   )
-; )
+; - b Bool: a formula of the form (r cx cy).
+; return: true if r is a valid polynomial normalization relation
+;   and the scaling factors have the same sign (for ordering relations).
+(program $is_poly_norm_rel_consts ((cx Int) (cy Int) (b Bool))
+  :signature (Bool) Bool
+  (
+    (($is_poly_norm_rel_consts (< cx cy))  (eo::eq ($sgn cx) ($sgn cy)))
+    (($is_poly_norm_rel_consts (<= cx cy)) (eo::eq ($sgn cx) ($sgn cy)))
+    (($is_poly_norm_rel_consts (= cx cy))  true)
+    (($is_poly_norm_rel_consts (>= cx cy)) (eo::eq ($sgn cx) ($sgn cy)))
+    (($is_poly_norm_rel_consts (> cx cy))  (eo::eq ($sgn cx) ($sgn cy)))
+    (($is_poly_norm_rel_consts b)          false)
+  )
+)
+
+; program: $is_eq_int
+; For integers, just check equality (no to_real coercion needed).
+(program $is_eq_int ((x Int) (T Type))
+  :signature (Int T) Bool
+  (
+  (($is_eq_int x x) true)
+  )
+)
 
 ; rule: arith_poly_norm_rel
 ; implements: ProofRule::ARITH_POLY_NORM_REL
 ; premises:
-; - eq Bool: >
-;   An equality stating that terms t and s of the form (- x1 x2) and (- y1 y2)
-;   are equal modulo polynomial normalization and some scaling factors.
+; - eq Bool: An equality between scaled differences.
 ; args:
-; - eqr Bool: The equivalence between relations, proven by this rule.
-; requires: >
-;  The constants for this rule are legal, x is equivalent to x1-x2, and y is
-;  equivalent to y1-y2.
-; conclusion: >
-;   An equivalence between relations specified by eqr and justified by eq.
-; (declare-rule arith_poly_norm_rel
-;   ((R1 Type) (R2 Type) (R3 Type) (r (-> R1 R2 R3))
-;    (x Int) (y Int) (cx Int) (cy Int) (x1 Int) (x2 Int) (y1 Int) (y2 Int))
-;   :premises ((= (* cx x) (* cy y)))
-;   :args ((= (r x1 x2) (r y1 y2)))
-;   :requires ((($is_poly_norm_rel_consts (r cx cy)) true)
-;              (($is_eq_maybe_to_real x (- x1 x2)) true)
-;              (($is_eq_maybe_to_real y (- y1 y2)) true))
-;   :conclusion (= (r x1 x2) (r y1 y2))
-; )
+; - eqr Bool: The equivalence between relations.
+; conclusion: The equivalence between relations.
+; note: specialized to Int (no Real coercion)
+(declare-rule arith_poly_norm_rel
+  ((r (-> Int Int Bool))
+   (x Int :list) (y Int :list) (cx Int) (cy Int) (x1 Int) (x2 Int) (y1 Int) (y2 Int))
+  :premises ((= (* cx x) (* cy y)))
+  :args ((= (r x1 x2) (r y1 y2)))
+  :requires ((($is_poly_norm_rel_consts (r cx cy)) true)
+             (($is_eq_int x (- x1 x2)) true)
+             (($is_eq_int y (- y1 y2)) true))
+  :conclusion (= (r x1 x2) (r y1 y2))
+)

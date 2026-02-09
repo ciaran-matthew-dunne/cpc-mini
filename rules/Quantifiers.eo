@@ -22,7 +22,7 @@
 ; return: >
 ;   The list of skolem variables for the quantified formula whose bound variable list
 ;   is arg1 and whose body is arg2.
-(program $mk_skolems ((x @List) (xs @List :list) (F Bool) (i Int))
+(program $mk_skolems ((T Type) (x T) (xs @List :list) (F Bool) (i Int))
   :signature (@List Bool Int) @List
   (
     (($mk_skolems (@list x xs) F i) (@list (@quantifiers_skolemize F i) ($mk_skolems xs F (eo::add i 1))))
@@ -109,7 +109,7 @@
 ;   applied with duplication of variables.
 (declare-rule quant_var_reordering ((x @List) (y @List) (F Bool))
     :args ((= (forall x F) (forall y F)))
-    :requires (((eo::list_meq @list x y) true))
+    :requires (((@list.meq x y) true))
     :conclusion (= (forall x F) (forall y F))
 )
 
